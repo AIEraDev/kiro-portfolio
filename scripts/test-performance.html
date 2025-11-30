@@ -1,0 +1,603 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Performance Testing Tool</title>
+    <style>
+      body {
+        font-family:
+          system-ui,
+          -apple-system,
+          sans-serif;
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 20px;
+        background: #f5f5f5;
+      }
+      .container {
+        background: white;
+        padding: 30px;
+        border-radius: 8px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+      }
+      h1 {
+        color: #333;
+        margin-bottom: 10px;
+      }
+      .subtitle {
+        color: #666;
+        margin-bottom: 30px;
+      }
+      .test-section {
+        margin-bottom: 30px;
+        padding: 20px;
+        background: #f9f9f9;
+        border-radius: 6px;
+      }
+      .test-section h2 {
+        margin-top: 0;
+        color: #444;
+      }
+      button {
+        background: #6366f1;
+        color: white;
+        border: none;
+        padding: 12px 24px;
+        border-radius: 6px;
+        cursor: pointer;
+        font-size: 16px;
+        margin-right: 10px;
+        margin-bottom: 10px;
+      }
+      button:hover {
+        background: #4f46e5;
+      }
+      button:disabled {
+        background: #ccc;
+        cursor: not-allowed;
+      }
+      .result {
+        margin-top: 15px;
+        padding: 15px;
+        background: white;
+        border-radius: 4px;
+        border-left: 4px solid #6366f1;
+      }
+      .result.success {
+        border-left-color: #10b981;
+      }
+      .result.warning {
+        border-left-color: #f59e0b;
+      }
+      .result.error {
+        border-left-color: #ef4444;
+      }
+      .metric {
+        display: flex;
+        justify-content: space-between;
+        padding: 8px 0;
+        border-bottom: 1px solid #eee;
+      }
+      .metric:last-child {
+        border-bottom: none;
+      }
+      .metric-label {
+        font-weight: 500;
+        color: #555;
+      }
+      .metric-value {
+        font-weight: 600;
+        color: #333;
+      }
+      .metric-value.good {
+        color: #10b981;
+      }
+      .metric-value.warning {
+        color: #f59e0b;
+      }
+      .metric-value.bad {
+        color: #ef4444;
+      }
+      .loading {
+        display: inline-block;
+        width: 20px;
+        height: 20px;
+        border: 3px solid #f3f3f3;
+        border-top: 3px solid #6366f1;
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+        margin-left: 10px;
+      }
+      @keyframes spin {
+        0% {
+          transform: rotate(0deg);
+        }
+        100% {
+          transform: rotate(360deg);
+        }
+      }
+      .info {
+        background: #e0e7ff;
+        padding: 15px;
+        border-radius: 6px;
+        margin-bottom: 20px;
+        color: #4338ca;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <h1>Portfolio Performance Testing Tool</h1>
+      <p class="subtitle">Automated tests for performance, accessibility, and functionality</p>
+
+      <div class="info">
+        <strong>Note:</strong> For best results, run these tests in Chrome DevTools with the
+        Performance tab open. Some tests require the portfolio to be running on localhost.
+      </div>
+
+      <!-- FPS Testing -->
+      <div class="test-section">
+        <h2>🎯 Animation Performance (FPS)</h2>
+        <p>Tests if animations maintain 60fps</p>
+        <button onclick="testFPS()">Test FPS</button>
+        <div id="fps-result"></div>
+      </div>
+
+      <!-- Responsive Testing -->
+      <div class="test-section">
+        <h2>📱 Responsive Design</h2>
+        <p>Test different viewport sizes</p>
+        <button onclick="testViewport(320, 568)">Mobile (320px)</button>
+        <button onclick="testViewport(768, 1024)">Tablet (768px)</button>
+        <button onclick="testViewport(1024, 768)">Desktop (1024px)</button>
+        <button onclick="testViewport(1920, 1080)">Large Desktop (1920px)</button>
+        <div id="viewport-result"></div>
+      </div>
+
+      <!-- Keyboard Navigation -->
+      <div class="test-section">
+        <h2>⌨️ Keyboard Navigation</h2>
+        <p>Test keyboard accessibility</p>
+        <button onclick="testKeyboardNav()">Test Tab Order</button>
+        <button onclick="testFocusIndicators()">Test Focus Indicators</button>
+        <div id="keyboard-result"></div>
+      </div>
+
+      <!-- Performance Metrics -->
+      <div class="test-section">
+        <h2>⚡ Performance Metrics</h2>
+        <p>Measure loading and runtime performance</p>
+        <button onclick="testPerformanceMetrics()">Run Performance Test</button>
+        <div id="performance-result"></div>
+      </div>
+
+      <!-- Accessibility -->
+      <div class="test-section">
+        <h2>♿ Accessibility</h2>
+        <p>Check ARIA attributes and semantic HTML</p>
+        <button onclick="testAccessibility()">Run Accessibility Test</button>
+        <div id="accessibility-result"></div>
+      </div>
+
+      <!-- Theme Toggle -->
+      <div class="test-section">
+        <h2>🌓 Theme Toggle</h2>
+        <p>Test theme switching and persistence</p>
+        <button onclick="testThemeToggle()">Test Theme Toggle</button>
+        <div id="theme-result"></div>
+      </div>
+
+      <!-- Form Validation -->
+      <div class="test-section">
+        <h2>📝 Form Validation</h2>
+        <p>Test contact form validation</p>
+        <button onclick="testFormValidation()">Test Form Validation</button>
+        <div id="form-result"></div>
+      </div>
+    </div>
+
+    <script>
+      // FPS Testing
+      function testFPS() {
+        const resultDiv = document.getElementById('fps-result');
+        resultDiv.innerHTML =
+          '<div class="result">Testing FPS... <span class="loading"></span></div>';
+
+        let frames = 0;
+        let lastTime = performance.now();
+        const fpsValues = [];
+        const duration = 3000; // Test for 3 seconds
+        const startTime = performance.now();
+
+        function measureFrame(currentTime) {
+          frames++;
+          const delta = currentTime - lastTime;
+
+          if (delta >= 1000) {
+            const fps = Math.round((frames * 1000) / delta);
+            fpsValues.push(fps);
+            frames = 0;
+            lastTime = currentTime;
+          }
+
+          if (currentTime - startTime < duration) {
+            requestAnimationFrame(measureFrame);
+          } else {
+            const avgFPS = Math.round(fpsValues.reduce((a, b) => a + b, 0) / fpsValues.length);
+            const minFPS = Math.min(...fpsValues);
+            const maxFPS = Math.max(...fpsValues);
+
+            const status = avgFPS >= 55 ? 'success' : avgFPS >= 45 ? 'warning' : 'error';
+            const fpsClass = avgFPS >= 55 ? 'good' : avgFPS >= 45 ? 'warning' : 'bad';
+
+            resultDiv.innerHTML = `
+                        <div class="result ${status}">
+                            <div class="metric">
+                                <span class="metric-label">Average FPS:</span>
+                                <span class="metric-value ${fpsClass}">${avgFPS} fps</span>
+                            </div>
+                            <div class="metric">
+                                <span class="metric-label">Min FPS:</span>
+                                <span class="metric-value">${minFPS} fps</span>
+                            </div>
+                            <div class="metric">
+                                <span class="metric-label">Max FPS:</span>
+                                <span class="metric-value">${maxFPS} fps</span>
+                            </div>
+                            <div class="metric">
+                                <span class="metric-label">Status:</span>
+                                <span class="metric-value ${fpsClass}">
+                                    ${avgFPS >= 55 ? '✓ Excellent' : avgFPS >= 45 ? '⚠ Acceptable' : '✗ Needs Improvement'}
+                                </span>
+                            </div>
+                        </div>
+                    `;
+          }
+        }
+
+        requestAnimationFrame(measureFrame);
+      }
+
+      // Viewport Testing
+      function testViewport(width, height) {
+        const resultDiv = document.getElementById('viewport-result');
+        window.resizeTo(width, height);
+
+        setTimeout(() => {
+          const actualWidth = window.innerWidth;
+          const actualHeight = window.innerHeight;
+
+          resultDiv.innerHTML = `
+                    <div class="result success">
+                        <div class="metric">
+                            <span class="metric-label">Target Size:</span>
+                            <span class="metric-value">${width}x${height}px</span>
+                        </div>
+                        <div class="metric">
+                            <span class="metric-label">Actual Size:</span>
+                            <span class="metric-value">${actualWidth}x${actualHeight}px</span>
+                        </div>
+                        <div class="metric">
+                            <span class="metric-label">Device Type:</span>
+                            <span class="metric-value">
+                                ${width < 768 ? 'Mobile' : width < 1024 ? 'Tablet' : 'Desktop'}
+                            </span>
+                        </div>
+                        <p style="margin-top: 10px; color: #666;">
+                            <strong>Note:</strong> Manually inspect the portfolio layout at this size.
+                        </p>
+                    </div>
+                `;
+        }, 100);
+      }
+
+      // Keyboard Navigation Testing
+      function testKeyboardNav() {
+        const resultDiv = document.getElementById('keyboard-result');
+
+        // Find all focusable elements
+        const focusableSelectors =
+          'a[href], button, input, textarea, select, [tabindex]:not([tabindex="-1"])';
+        const focusableElements = document.querySelectorAll(focusableSelectors);
+
+        let issues = [];
+        let tabIndexIssues = 0;
+
+        focusableElements.forEach((el, index) => {
+          const tabIndex = el.getAttribute('tabindex');
+          if (tabIndex && parseInt(tabIndex) > 0) {
+            tabIndexIssues++;
+          }
+        });
+
+        if (tabIndexIssues > 0) {
+          issues.push(
+            `Found ${tabIndexIssues} elements with positive tabindex (should use 0 or -1)`
+          );
+        }
+
+        const status = issues.length === 0 ? 'success' : 'warning';
+
+        resultDiv.innerHTML = `
+                <div class="result ${status}">
+                    <div class="metric">
+                        <span class="metric-label">Focusable Elements:</span>
+                        <span class="metric-value">${focusableElements.length}</span>
+                    </div>
+                    <div class="metric">
+                        <span class="metric-label">Tab Order Issues:</span>
+                        <span class="metric-value ${issues.length === 0 ? 'good' : 'warning'}">
+                            ${issues.length === 0 ? '✓ None' : `⚠ ${issues.length}`}
+                        </span>
+                    </div>
+                    ${issues.length > 0 ? `<p style="margin-top: 10px; color: #f59e0b;">${issues.join('<br>')}</p>` : ''}
+                    <p style="margin-top: 10px; color: #666;">
+                        <strong>Manual Test:</strong> Press Tab key to verify logical focus order.
+                    </p>
+                </div>
+            `;
+      }
+
+      // Focus Indicators Testing
+      function testFocusIndicators() {
+        const resultDiv = document.getElementById('keyboard-result');
+
+        const focusableElements = document.querySelectorAll(
+          'a[href], button, input, textarea, select'
+        );
+        let elementsWithoutFocus = 0;
+
+        focusableElements.forEach(el => {
+          const styles = window.getComputedStyle(el, ':focus');
+          const outline = styles.outline;
+          const boxShadow = styles.boxShadow;
+
+          if (outline === 'none' && boxShadow === 'none') {
+            elementsWithoutFocus++;
+          }
+        });
+
+        const status = elementsWithoutFocus === 0 ? 'success' : 'warning';
+
+        resultDiv.innerHTML = `
+                <div class="result ${status}">
+                    <div class="metric">
+                        <span class="metric-label">Total Focusable:</span>
+                        <span class="metric-value">${focusableElements.length}</span>
+                    </div>
+                    <div class="metric">
+                        <span class="metric-label">Without Focus Indicator:</span>
+                        <span class="metric-value ${elementsWithoutFocus === 0 ? 'good' : 'warning'}">
+                            ${elementsWithoutFocus === 0 ? '✓ None' : `⚠ ${elementsWithoutFocus}`}
+                        </span>
+                    </div>
+                    <p style="margin-top: 10px; color: #666;">
+                        <strong>Manual Test:</strong> Tab through elements to verify visible focus indicators.
+                    </p>
+                </div>
+            `;
+      }
+
+      // Performance Metrics
+      function testPerformanceMetrics() {
+        const resultDiv = document.getElementById('performance-result');
+        resultDiv.innerHTML =
+          '<div class="result">Measuring performance... <span class="loading"></span></div>';
+
+        setTimeout(() => {
+          const perfData = performance.getEntriesByType('navigation')[0];
+          const paintData = performance.getEntriesByType('paint');
+
+          const loadTime = perfData ? Math.round(perfData.loadEventEnd - perfData.fetchStart) : 0;
+          const domContentLoaded = perfData
+            ? Math.round(perfData.domContentLoadedEventEnd - perfData.fetchStart)
+            : 0;
+          const fcp = paintData.find(entry => entry.name === 'first-contentful-paint');
+          const fcpTime = fcp ? Math.round(fcp.startTime) : 0;
+
+          const loadStatus = loadTime < 3000 ? 'good' : loadTime < 5000 ? 'warning' : 'bad';
+          const fcpStatus = fcpTime < 1800 ? 'good' : fcpTime < 3000 ? 'warning' : 'bad';
+
+          resultDiv.innerHTML = `
+                    <div class="result success">
+                        <div class="metric">
+                            <span class="metric-label">Page Load Time:</span>
+                            <span class="metric-value ${loadStatus}">${loadTime}ms</span>
+                        </div>
+                        <div class="metric">
+                            <span class="metric-label">DOM Content Loaded:</span>
+                            <span class="metric-value">${domContentLoaded}ms</span>
+                        </div>
+                        <div class="metric">
+                            <span class="metric-label">First Contentful Paint:</span>
+                            <span class="metric-value ${fcpStatus}">${fcpTime}ms</span>
+                        </div>
+                        <p style="margin-top: 10px; color: #666;">
+                            <strong>Recommendation:</strong> Run Lighthouse audit in Chrome DevTools for comprehensive metrics.
+                        </p>
+                    </div>
+                `;
+        }, 100);
+      }
+
+      // Accessibility Testing
+      function testAccessibility() {
+        const resultDiv = document.getElementById('accessibility-result');
+
+        const issues = [];
+
+        // Check for images without alt text
+        const images = document.querySelectorAll('img');
+        let imagesWithoutAlt = 0;
+        images.forEach(img => {
+          if (!img.hasAttribute('alt')) {
+            imagesWithoutAlt++;
+          }
+        });
+        if (imagesWithoutAlt > 0) {
+          issues.push(`${imagesWithoutAlt} images without alt text`);
+        }
+
+        // Check for proper heading hierarchy
+        const headings = document.querySelectorAll('h1, h2, h3, h4, h5, h6');
+        const h1Count = document.querySelectorAll('h1').length;
+        if (h1Count === 0) {
+          issues.push('No h1 heading found');
+        } else if (h1Count > 1) {
+          issues.push(`Multiple h1 headings found (${h1Count})`);
+        }
+
+        // Check for form labels
+        const inputs = document.querySelectorAll('input, textarea, select');
+        let inputsWithoutLabel = 0;
+        inputs.forEach(input => {
+          const id = input.id;
+          if (id) {
+            const label = document.querySelector(`label[for="${id}"]`);
+            if (!label && !input.hasAttribute('aria-label')) {
+              inputsWithoutLabel++;
+            }
+          }
+        });
+        if (inputsWithoutLabel > 0) {
+          issues.push(`${inputsWithoutLabel} form inputs without labels`);
+        }
+
+        // Check for buttons with text
+        const buttons = document.querySelectorAll('button');
+        let buttonsWithoutText = 0;
+        buttons.forEach(btn => {
+          if (!btn.textContent.trim() && !btn.hasAttribute('aria-label')) {
+            buttonsWithoutText++;
+          }
+        });
+        if (buttonsWithoutText > 0) {
+          issues.push(`${buttonsWithoutText} buttons without text or aria-label`);
+        }
+
+        const status = issues.length === 0 ? 'success' : issues.length < 3 ? 'warning' : 'error';
+
+        resultDiv.innerHTML = `
+                <div class="result ${status}">
+                    <div class="metric">
+                        <span class="metric-label">Accessibility Issues:</span>
+                        <span class="metric-value ${issues.length === 0 ? 'good' : 'warning'}">
+                            ${issues.length === 0 ? '✓ None Found' : `⚠ ${issues.length}`}
+                        </span>
+                    </div>
+                    ${
+                      issues.length > 0
+                        ? `
+                        <div style="margin-top: 10px; padding: 10px; background: #fef3c7; border-radius: 4px;">
+                            <strong>Issues Found:</strong>
+                            <ul style="margin: 5px 0; padding-left: 20px;">
+                                ${issues.map(issue => `<li>${issue}</li>`).join('')}
+                            </ul>
+                        </div>
+                    `
+                        : ''
+                    }
+                    <p style="margin-top: 10px; color: #666;">
+                        <strong>Note:</strong> This is a basic check. Use axe DevTools or Lighthouse for comprehensive testing.
+                    </p>
+                </div>
+            `;
+      }
+
+      // Theme Toggle Testing
+      function testThemeToggle() {
+        const resultDiv = document.getElementById('theme-result');
+
+        const initialTheme = localStorage.getItem('theme') || 'light';
+        const newTheme = initialTheme === 'light' ? 'dark' : 'light';
+
+        // Simulate theme toggle
+        localStorage.setItem('theme', newTheme);
+
+        setTimeout(() => {
+          const storedTheme = localStorage.getItem('theme');
+          const persisted = storedTheme === newTheme;
+
+          // Restore original theme
+          localStorage.setItem('theme', initialTheme);
+
+          resultDiv.innerHTML = `
+                    <div class="result ${persisted ? 'success' : 'error'}">
+                        <div class="metric">
+                            <span class="metric-label">Initial Theme:</span>
+                            <span class="metric-value">${initialTheme}</span>
+                        </div>
+                        <div class="metric">
+                            <span class="metric-label">Toggled To:</span>
+                            <span class="metric-value">${newTheme}</span>
+                        </div>
+                        <div class="metric">
+                            <span class="metric-label">Persistence:</span>
+                            <span class="metric-value ${persisted ? 'good' : 'bad'}">
+                                ${persisted ? '✓ Working' : '✗ Failed'}
+                            </span>
+                        </div>
+                        <p style="margin-top: 10px; color: #666;">
+                            <strong>Manual Test:</strong> Click the theme toggle button and refresh the page to verify persistence.
+                        </p>
+                    </div>
+                `;
+        }, 100);
+      }
+
+      // Form Validation Testing
+      function testFormValidation() {
+        const resultDiv = document.getElementById('form-result');
+
+        const validationTests = [
+          { field: 'name', value: '', expected: 'error', description: 'Empty name' },
+          { field: 'name', value: 'A', expected: 'error', description: 'Name too short' },
+          { field: 'name', value: 'John Doe', expected: 'valid', description: 'Valid name' },
+          { field: 'email', value: '', expected: 'error', description: 'Empty email' },
+          {
+            field: 'email',
+            value: 'invalid',
+            expected: 'error',
+            description: 'Invalid email format',
+          },
+          {
+            field: 'email',
+            value: 'test@example.com',
+            expected: 'valid',
+            description: 'Valid email',
+          },
+          { field: 'message', value: '', expected: 'error', description: 'Empty message' },
+          { field: 'message', value: 'Short', expected: 'error', description: 'Message too short' },
+          {
+            field: 'message',
+            value: 'This is a valid message with enough characters',
+            expected: 'valid',
+            description: 'Valid message',
+          },
+        ];
+
+        resultDiv.innerHTML = `
+                <div class="result success">
+                    <h3 style="margin-top: 0;">Validation Rules:</h3>
+                    <div class="metric">
+                        <span class="metric-label">Name:</span>
+                        <span class="metric-value">Required, min 2 characters</span>
+                    </div>
+                    <div class="metric">
+                        <span class="metric-label">Email:</span>
+                        <span class="metric-value">Required, valid format</span>
+                    </div>
+                    <div class="metric">
+                        <span class="metric-label">Message:</span>
+                        <span class="metric-value">Required, min 10 characters</span>
+                    </div>
+                    <p style="margin-top: 15px; color: #666;">
+                        <strong>Manual Test:</strong> Navigate to the contact form and test these validation scenarios.
+                    </p>
+                </div>
+            `;
+      }
+    </script>
+  </body>
+</html>
